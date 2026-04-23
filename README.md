@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AutoQA
 
-## Getting Started
+> Paste a user story. Get 20+ structured test cases and ready-to-drop Selenium Java code in under 30 seconds.
 
-First, run the development server:
+![Hero screenshot](./docs/screenshots/hero.png)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Live demo:** _(add after deploy)_ · **Author:** [Kamani Jha](https://github.com/Kamanijha)
+
+## Why this project
+
+Writing good test cases is boring and easy to skimp on. Most teams end up with happy-path coverage and a handful of obvious negatives. AutoQA generates positive, negative, edge, boundary, and (where relevant) security-adjacent cases from a single story — plus a Page Object + TestNG scaffold so the output is useful the moment you paste it.
+
+## Features
+
+- **ISTQB-aligned coverage** — positive, negative, edge, boundary, security.
+- **Structured output** — ID, title, category, priority (P0–P3), preconditions, steps, expected result.
+- **Streaming Selenium Java** — Page Object Model, explicit waits, Allure annotations, no `Thread.sleep`.
+- **CSV export** for the cases table; `.java.txt` export for the code.
+- **Example stories** on the landing page to try the flow in one click.
+
+## Tech stack
+
+| Layer       | Technology                                              |
+| ----------- | ------------------------------------------------------- |
+| Frontend    | Next.js 15 (App Router), React 19, TypeScript, Tailwind v4 |
+| UI          | shadcn-style components, Sonner, Lucide                 |
+| AI          | OpenAI `gpt-4o-mini`; JSON for cases, streaming for code |
+| Validation  | Zod (LLM output → typed `Generation`)                   |
+| Deployment  | Vercel                                                  |
+
+## Architecture
+
+```
+Browser
+  │
+  ├─ POST /api/generate         → JSON test cases (blocking)
+  └─ POST /api/generate-code    → streaming Java code (chunked body)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Full detail in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Getting started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/Kamanijha/autoqa
+cd autoqa
+npm install
+cp .env.example .env.local   # add OPENAI_API_KEY
+npm run dev
+```
 
-## Learn More
+## Design decisions (short version)
 
-To learn more about Next.js, take a look at the following resources:
+- **Two-step, not one.** Cases first (JSON), then code (stream). The code prompt gets the validated cases as context, so it doesn't re-interpret the story.
+- **Streaming for code, not cases.** Cases need to be structurally valid — streaming would mean buffering the whole thing anyway. Code is long and appears more responsive as it arrives.
+- **Zod at the LLM boundary.** `GenerationSchema` catches drift before the UI sees it.
+- **Generated code is a template.** Every guessed selector is marked `// TODO: verify selector` so a real engineer knows where to look.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Future work
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Supabase-backed history + sharing.
+- Multi-framework output (Playwright Python, Cypress JS).
+- Evaluation harness: run a set of fixture stories nightly, compare coverage deltas.
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
